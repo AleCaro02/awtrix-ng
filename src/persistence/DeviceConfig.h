@@ -22,6 +22,9 @@ struct DeviceConfig : PlatformConfig {
   std::string ip, gateway, subnet, dns1, dns2;
   long wifiConnectTimeout = 15000;
   int wifiRoamRssi = 0;
+  // Wi-Fi modem sleep between beacons. Costs ~100 ms of latency per packet, saves most of the
+  // radio's current: what decides how long a battery-powered clock lasts.
+  bool wifiPowerSave = true;
 
   bool mqttEnabled = false;
   std::string mqttHost;

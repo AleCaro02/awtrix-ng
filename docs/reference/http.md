@@ -2971,6 +2971,7 @@ curl -X PUT http://<awtrix-ip>/api/v1/system \
 <!-- only esp32 esp32-s3 -->
 | `wifiConnectTimeout` | long | `15000` | ms to wait for Wi-Fi at start (5000–120000) before opening the setup hotspot |
 | `wifiRoamRssi` | int | `0` | switch to a stronger access point below this signal in dBm (−90–0). `0` = off |
+| `wifiPowerSave` | boolean | `true` | Wi-Fi modem sleep: longer battery life, up to ~100 ms more latency. Art-Net keeps the radio awake while it streams |
 <!-- /only -->
 | `mqttEnabled` | boolean | `false` | MQTT on/off. `true` needs a non-empty `mqttHost` |
 | `mqttHost` | string | `""` | |

@@ -546,6 +546,7 @@ void loop() {
   // An Art-Net sender sets its own frame rate, so back off to a short yield and let the packets
   // pace the loop instead of the frame budget.
   if (artnetFrame) {
+    g_net.holdAwake(static_cast<uint32_t>(monotonicMs()));
     delay(5);
   } else {
     paceFrame();

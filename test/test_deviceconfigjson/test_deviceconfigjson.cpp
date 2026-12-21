@@ -76,6 +76,7 @@ static void test_secrets_are_omitted_unless_asked_for() {
 static void test_every_type_reads_its_value() {
   TEST_ASSERT_EQUAL_STRING("other", after(R"({"wifiSsid":"other"})").wifiSsid.c_str());
   TEST_ASSERT_FALSE(after(R"({"netStatic":false})").netStatic);
+  TEST_ASSERT_FALSE(after(R"({"wifiPowerSave":false})").wifiPowerSave);
   TEST_ASSERT_EQUAL_INT(9000, after(R"({"wifiConnectTimeout":9000})").wifiConnectTimeout);
   TEST_ASSERT_EQUAL_UINT16(1883, after(R"({"mqttPort":1883})").mqttPort);
   TEST_ASSERT_EQUAL_FLOAT(-9.5f, after(R"({"tempOffset":-9.5})").tempOffset);

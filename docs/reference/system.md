@@ -197,6 +197,9 @@ key. See [Panel](#panel-and-orientation).
 | `dns2` | string | dotted quad | `""` | Second DNS server. Empty → none. | <!-- only esp32 esp32-s3 -->yes<!-- /only --><!-- only tc002 -->no<!-- /only --> |
 | `wifiConnectTimeout` | long | 5000–120000 ms | `15000` | How long AWTRIX tries to join at startup before it opens its setup hotspot. Raise it for a network that connects slowly. While the setup hotspot is open, AWTRIX tries the stored network every <!-- only esp32 esp32-s3 -->30 s. It restarts once it gets in.<!-- /only --><!-- only tc002 -->60 s.<!-- /only --> | yes |
 | `wifiRoamRssi` | int | −90–0 dBm | `0` | Switch to a stronger access point when the signal is weaker than this. `0` = off. The signal must stay below the value for about 30 s, and AWTRIX switches at most once every 5 minutes. **Switching means a short disconnect** of a second or two, and MQTT reconnects too. | yes |
+<!-- only esp32 esp32-s3 -->
+| `wifiPowerSave` | bool | - | `true` | Lets the Wi-Fi radio doze between the router's beacons (modem sleep). This is what makes a battery last: an awake radio draws about 100 mA. A request can take up to about 100 ms longer to be answered. While an Art-Net stream runs, and for 10 s after it stops, the radio stays awake on its own. Set `false` for the lowest latency on a clock that is always plugged in. | no |
+<!-- /only -->
 
 ```bash
 curl -X PUT http://<awtrix-ip>/api/v1/system \
