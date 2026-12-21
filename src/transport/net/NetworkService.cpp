@@ -38,6 +38,8 @@ constexpr unsigned long kApRetryMs = 30000;
 constexpr unsigned long kCheckMs = 5000;
 constexpr int kWeakChecksBeforeRoam = 6;
 constexpr unsigned long kRoamCooldownMs = 300000;
+// How long a low-latency stream may pause before the radio is allowed to doze again.
+constexpr uint32_t kAwakeHoldMs = 10000;
 
 net::WifiAssoc assocNow(bool apMode) {
   // In provisioning mode the station side is only ever mid-retry: a successful join restarts the
@@ -76,9 +78,13 @@ void NetworkService::begin(const DeviceConfig& cfg, net::LinkStatus& status, boo
   country.nchan = 13;
   country.policy = WIFI_COUNTRY_POLICY_AUTO;
   esp_wifi_set_country(&country);
-  // Modem sleep adds a hundred milliseconds of latency to every packet, which shows up as stuttery
-  // Art-Net and laggy API calls. The device is mains-powered, so trade the power for latency.
-  esp_wifi_set_ps(WIFI_PS_NONE);
+  // Modem sleep lets the radio doze between the router's beacons. It adds up to a hundred
+  // milliseconds of latency to a packet, but keeping the radio awake costs ~100 mA, which on a
+  // battery-powered clock (Ulanzi TC001) is the difference between hours and much longer. So it is
+  // on unless wifiPowerSave is off, and an Art-Net stream switches it off while it runs
+  // (holdAwake). WiFi.setSleep rather than esp_wifi_set_ps: the Arduino core applies its own
+  // setting again on STA_START, which would otherwise race a direct call made here.
+  applySleep(cfg.wifiPowerSave);
   WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
   WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
 
@@ -138,11 +144,33 @@ void NetworkService::begin(const DeviceConfig& cfg, net::LinkStatus& status, boo
     status_->setError(net::LinkError::Timeout);
 }
 
+void NetworkService::applySleep(bool sleep) {
+  sleeping_ = sleep;
+  WiFi.setSleep(sleep ? WIFI_PS_MIN_MODEM : WIFI_PS_NONE);
+}
+
+void NetworkService::holdAwake(uint32_t nowMs) {
+  lastAwakeMs_ = nowMs;
+  if (awakeHeld_) return;
+  awakeHeld_ = true;
+  if (sleeping_) {
+    applySleep(false);
+    logf("wifi: low-latency stream, modem sleep paused");
+  }
+}
+
 void NetworkService::tick(uint32_t nowMs) {
   if (apMode_) {
     dns_.processNextRequest();
     retryJoinFromAp(nowMs);
     return;
+  }
+  if (awakeHeld_ && nowMs - lastAwakeMs_ >= kAwakeHoldMs) awakeHeld_ = false;
+  // Also picks up a changed wifiPowerSave without a reboot.
+  const bool wantSleep = cfg_->wifiPowerSave && !awakeHeld_;
+  if (wantSleep != sleeping_) {
+    applySleep(wantSleep);
+    logf("wifi: modem sleep %s", wantSleep ? "on" : "off");
   }
   const bool connected = WiFi.status() == WL_CONNECTED;
   if ((status_->phase == net::LinkPhase::Connected) != connected) publishStatus();

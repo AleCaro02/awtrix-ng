@@ -17,6 +17,9 @@ class NetworkService {
   void begin(const DeviceConfig& cfg, net::LinkStatus& status, bool forceAp = false,
              const std::function<void()>& onWait = nullptr);
   void tick(uint32_t nowMs);
+  // Called for every frame of a stream that needs low latency (Art-Net). Keeps the radio awake
+  // while the stream runs and lets it doze again once the stream has been quiet for a while.
+  void holdAwake(uint32_t nowMs);
 
   void setOnJoinedFromAp(std::function<void()> fn) { onJoinedFromAp_ = std::move(fn); }
   bool isConnected() const;
@@ -28,6 +31,7 @@ class NetworkService {
   void retryJoinFromAp(uint32_t nowMs);
   void roamIfWeak(unsigned long nowMs);
   void publishStatus();
+  void applySleep(bool sleep);
 
   net::LinkStatus* status_ = nullptr;
   bool apMode_ = false;
@@ -36,6 +40,9 @@ class NetworkService {
   unsigned long lastApRetryMs_ = 0;
   unsigned long lastRoamMs_ = 0;
   int weakChecks_ = 0;
+  bool awakeHeld_ = false;
+  bool sleeping_ = false;
+  uint32_t lastAwakeMs_ = 0;
   const DeviceConfig* cfg_ = nullptr;
   std::function<void()> onJoinedFromAp_;
   DNSServer dns_;

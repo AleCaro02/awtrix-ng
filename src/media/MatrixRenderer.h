@@ -24,6 +24,8 @@ class MatrixRenderer {
   int xyToIndex(int x, int y) const;
   MatrixLayout layout_;
   int ledsAllocated_ = 0;
+  static constexpr uint32_t kRefreshMs = 1000;
+  uint32_t lastOutputMs_ = 0;
   render::ColorGrade grade_;
 };
 

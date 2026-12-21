@@ -66,19 +66,33 @@ int MatrixRenderer::xyToIndex(int x, int y) const { return layout_.xyToIndex(x, 
 void MatrixRenderer::show(const Canvas& canvas) {
   if (!ready()) return;
   const uint32_t mappingStart = displayprobe::start();
+  bool changed = false;
   for (int y = 0; y < layout_.height(); ++y) {
     for (int x = 0; x < layout_.width(); ++x) {
       const int idx = xyToIndex(x, y);
       if (idx < 0 || idx >= layout_.ledCount() || idx >= ledsAllocated_) continue;
       const uint32_t c = grade_.applyPixel(canvas.getPixel(x, y));
       const render::DriverColor driver = render::colorForGrbDriver(c, layout_.panelColorOrder);
-      g_leds[idx] = CRGB(driver.r, driver.g, driver.b);
+      const CRGB next(driver.r, driver.g, driver.b);
+      if (g_leds[idx] != next) {
+        g_leds[idx] = next;
+        changed = true;
+      }
     }
   }
   displayprobe::record(displayprobe::Phase::Mapping, mappingStart);
-  const uint32_t outputStart = displayprobe::start();
-  FastLED.show();
-  displayprobe::record(displayprobe::Phase::Output, outputStart);
+  // WS2812 pixels latch their colour, so a frame identical to the one on the panel need not be
+  // sent again. A clock face changes about once a second while the loop runs at ~40 fps, so this
+  // spares most of the ~8 ms RMT transfers per second and lets the CPU idle (and draw less) in
+  // the frame delay. The driver's global brightness is 255, so FastLED does no temporal dithering
+  // that would need every frame. A periodic resend still repairs a pixel a glitch may have hit.
+  const uint32_t nowMs = millis();
+  if (changed || nowMs - lastOutputMs_ >= kRefreshMs) {
+    lastOutputMs_ = nowMs;
+    const uint32_t outputStart = displayprobe::start();
+    FastLED.show();
+    displayprobe::record(displayprobe::Phase::Output, outputStart);
+  }
   displayprobe::presented();
 }
 

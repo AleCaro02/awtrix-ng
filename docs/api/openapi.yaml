@@ -4337,6 +4337,12 @@ components:
           default: 0
           description: |
             Roam away from an access point weaker than this (dBm). 0 disables it. Roaming is a reconnect rather than a handover, so the link drops briefly: it is opt-in for that reason.
+        wifiPowerSave:
+          x-only: [esp32, esp32-s3]
+          type: boolean
+          default: true
+          description: |
+            Wi-Fi modem sleep: the radio dozes between the router's beacons. Saves most of the radio's current, which matters on a battery (Ulanzi TC001), at the cost of up to ~100 ms more latency per request. An Art-Net stream turns it off while it runs and for 10 s after. Takes effect without a reboot.
         # --- MQTT ---
         mqttEnabled:
           type: boolean

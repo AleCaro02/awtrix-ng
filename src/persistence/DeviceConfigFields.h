@@ -14,6 +14,7 @@
   X(dns2, "dns2", 0, None)                     \
   X(wifiConnectTimeout, "wifitmo", 0, None)    \
   X(wifiRoamRssi, "wifiroam", 0, None)         \
+  X(wifiPowerSave, "wifips", 0, None)          \
   X(mqttEnabled, "menable", 0, None)           \
   X(mqttHost, "mhost", 0, None)                \
   X(mqttPort, "mport", 0, None)                \
